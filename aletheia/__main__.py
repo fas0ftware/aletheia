@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import __version__, demo, fetch, render
 from .audit import audit
+from .compare import compare, load
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -22,6 +23,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--lang", choices=("en", "tr"), default="en", help="language of the report")
     p.add_argument("--html", type=Path, metavar="FILE", help="write the report as one HTML file")
     p.add_argument("--json", action="store_true", help="print the findings as JSON")
+    p.add_argument("--save", type=Path, metavar="FILE", help="keep the findings, to compare with later")
+    p.add_argument("--before", type=Path, metavar="FILE", help="a report kept with --save: say what was fixed and what is new")
     p.add_argument("--min-score", type=int, metavar="N", help="exit with 1 below this score (for CI)")
     p.add_argument("--version", action="version", version=f"aletheia {__version__}")
     a = p.parse_args(argv)
@@ -34,15 +37,19 @@ def main(argv: list[str] | None = None) -> int:
         p.error("that is not a web address")
     fake = {"get": demo.get, "cert": demo.cert, "delay": 0} if a.demo else {"delay": a.delay}
     try:
+        before = load(a.before.read_bytes()) if a.before else None     # before the audit: a wrong file should not cost a minute
         report = audit(start, a.pages, a.external, progress=lambda t: print(render.clean(t), file=sys.stderr), **fake)
+        change = compare(before, report) if before else None
         if a.html:
-            a.html.write_text(render.html(report, a.lang), encoding="utf-8")
+            a.html.write_text(render.html(report, a.lang, change=change), encoding="utf-8")
+        if a.save:
+            a.save.write_text(json.dumps(report.as_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
     except (ValueError, OSError) as exc:
         print(f"aletheia: {render.clean(str(exc))}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:
         return 130
-    print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2) if a.json else render.text(report, a.lang))
+    print(json.dumps(report.as_dict(), ensure_ascii=False, indent=2) if a.json else render.text(report, a.lang, change))
     return 1 if a.min_score is not None and report.score() < a.min_score else 0
 
 

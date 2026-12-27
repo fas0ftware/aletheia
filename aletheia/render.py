@@ -18,12 +18,31 @@ def clean(text: str) -> str:
     return "".join(c if c.isprintable() else "?" for c in text)
 
 
-def text(report, lang: str = "en") -> str:
+def changes(change, lang: str) -> list[tuple[str, str, list[str]]]:
+    """(name of the group, its colour, lines), only the groups that hold something."""
+    ui = UI[lang]
+    moved = {k: [f"{words(f, lang)[0]} ({ui['places'].format(a=a, b=b)})" for f, a, b in getattr(change, k)] for k in ("better", "worse")}
+    plain = {k: [words(f, lang)[0] for f in getattr(change, k)] for k in ("fixed", "new", "unseen")}
+    groups = plain | moved
+    return [(ui[k], colour, groups[k]) for k, colour in (("fixed", "good"), ("better", "good"), ("worse", "warn"), ("new", "bad"), ("unseen", "mute")) if groups[k]]
+
+
+def since(change, ui) -> str:
+    day = change.before.day
+    return ui["since"] + (f" ({date.fromisoformat(day):%d.%m.%Y})" if day else "")
+
+
+def text(report, lang: str = "en", change=None) -> str:
     ui = UI[lang]
     out = [f"{clean(report.url)}  {report.score()}/100",
            f"{report.pages} {ui['pages']}, {report.checked_links} {ui['links']}", ""]
     if report.stopped_early:
         out += [ui["early"], ""]
+    if change:
+        out.append(f"{since(change, ui)}: {change.before.score()} -> {report.score()}")
+        groups = changes(change, lang)
+        out += [f"  {name}: {line}" for name, _, lines in groups for line in lines] or [f"  {ui['same']}"]
+        out.append("")
     for area in AREAS:
         out.append(f"{NAMES[lang][area]}: {report.score(area)}")
         mine = [f for f in report.findings if f.area == area]
@@ -53,6 +72,7 @@ p{margin:.3rem 0}.mute{color:var(--mute)}a{color:inherit}.top{display:flex;justi
 article{border-top:1px solid var(--line);margin-top:.9rem;padding-top:.9rem}h3{margin:0;font-size:1rem}
 .tag{font:600 .7rem ui-monospace,monospace;text-transform:uppercase;border:1px solid;border-radius:99px;padding:.1rem .55rem;margin-left:.4rem;white-space:nowrap}
 ul{margin:.5rem 0 0;padding-left:1.1rem;color:var(--mute);font:.82rem/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+.since h3{margin-top:.9rem}.since ul{font:inherit;color:var(--ink);margin-top:.2rem}
 @media print{section,.area{break-inside:avoid}}
 """
 
@@ -61,7 +81,7 @@ def grade(score: int) -> str:
     return "good" if score >= 85 else "warn" if score >= 60 else "bad"
 
 
-def html(report, lang: str = "en", day: date | None = None) -> str:
+def html(report, lang: str = "en", day: date | None = None, change=None) -> str:
     ui = UI[lang]
     day = day or date.today()
     cards = "".join(f'<a class="area" href="#{a}"><b class="{grade(report.score(a))}">{report.score(a)}</b>'
@@ -78,6 +98,13 @@ def html(report, lang: str = "en", day: date | None = None) -> str:
                          f"<p><b>{ui['todo']}:</b> {escape(do)}</p>{'<ul>' + where + more + '</ul>' if where else ''}</article>")
         body = "".join(items) or f'<p class="good">✓ {ui["none"]}</p>'
         sections.append(f'<section id="{area}"><h2>{escape(NAMES[lang][area])}</h2>{body}</section>')
+    progress = ""
+    if change:
+        groups = "".join(f'<h3 class="{colour}">{escape(name)}</h3><ul>{"".join(f"<li>{escape(line)}</li>" for line in lines)}</ul>'
+                         for name, colour, lines in changes(change, lang)) or f"<p>{ui['same']}</p>"
+        a, b = change.before.score(), report.score()
+        progress = (f'<section class="since"><h2>{escape(since(change, ui))}: <span class="{grade(a)}">{a}</span> → '
+                    f'<span class="{grade(b)}">{b}</span></h2>{groups}</section>')
     early = f"<p>{ui['early']}</p>" if report.stopped_early else ""
     return f"""<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -86,4 +113,4 @@ def html(report, lang: str = "en", day: date | None = None) -> str:
 <div class="top"><div><h1>{ui['report']}</h1><p>{escape(clean(report.url))}</p>
 <p class="mute">{day.strftime('%d.%m.%Y')} · {report.pages} {ui['pages']} · {report.checked_links} {ui['links']}</p>{early}</div>
 <div class="total"><b class="{grade(report.score())}">{report.score()}</b><span class="mute">{ui['score']}</span></div></div>
-<nav class="areas">{cards}</nav>{''.join(sections)}<p class="mute">{ui['outside']} Aletheia</p></main></body></html>"""
+{progress}<nav class="areas">{cards}</nav>{''.join(sections)}<p class="mute">{ui['outside']} Aletheia</p></main></body></html>"""

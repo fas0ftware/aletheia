@@ -8,11 +8,13 @@ LEVELS = {"en": {"bad": "fix now", "warn": "improve", "info": "note"},
           "tr": {"bad": "hemen düzelt", "warn": "iyileştir", "info": "bilgi"}}
 UI = {"en": {"report": "Website report", "pages": "pages read", "links": "links checked", "none": "Nothing to fix here.",
              "more": "and {n} more", "early": "Stopped at the page limit; the site has more pages.", "score": "out of 100",
-             "todo": "What to do", "outside": "Seen from outside only: this is not a penetration test."},
+             "todo": "What to do", "since": "Since the last report", "fixed": "Fixed", "better": "Better", "worse": "More places than before", "new": "New",
+             "unseen": "Not looked at this time", "same": "Nothing changed.", "places": "{a} places before, {b} now", "outside": "Seen from outside only: this is not a penetration test."},
       "tr": {"report": "Web sitesi raporu", "pages": "sayfa okundu", "links": "bağlantı denendi",
              "none": "Burada düzeltilecek bir şey yok.", "more": "ve {n} tane daha",
              "early": "Sayfa sınırında durdu; sitede başka sayfalar da var.", "score": "100 üzerinden",
-             "todo": "Yapılacak", "outside": "Yalnızca dışarıdan bakıldı; bu bir sızma testi değildir."}}
+             "todo": "Yapılacak", "since": "Son rapordan beri", "fixed": "Düzeldi", "better": "Azaldı", "worse": "Arttı", "new": "Yeni",
+             "unseen": "Bu sefer bakılmadı", "same": "Değişen bir şey yok.", "places": "önce {a} yerde, şimdi {b}", "outside": "Yalnızca dışarıdan bakıldı; bu bir sızma testi değildir."}}
 
 # code: (English what, English do, Turkish what, Turkish do)
 TEXT = {
