@@ -1,6 +1,6 @@
 # Aletheia
 
-![Version](https://img.shields.io/badge/version-0.1.0-blue)
+![Version](https://img.shields.io/badge/version-0.2.0-blue)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -20,11 +20,23 @@ python3 -m aletheia --demo                                   # a made-up shop, n
 python3 -m aletheia https://example.com --html report.html   # your site, as one file to send
 ```
 
+Before and after a job, to show what the work changed:
+
+```sh
+python3 -m aletheia https://example.com --save before.json
+python3 -m aletheia https://example.com --before before.json --html after.html     # 61 -> 92, fixed, better, new
+```
+
+Something counts as fixed only if it was looked at again: with fewer pages read, or without `--external`, it is listed as
+*not looked at this time*.
+
 | Option | |
 |---|---|
 | `--pages 50` | read at most this many pages |
 | `--external` | also try links to other sites |
 | `--lang tr` | report in Turkish |
+| `--save FILE` | keep the findings, to compare with later |
+| `--before FILE` | say what was fixed and what is new since then |
 | `--json` | findings for another program |
 | `--min-score 80` | exit with 1 below this score, for CI |
 | `--delay 0.2` | seconds between requests |
@@ -58,8 +70,12 @@ python -m pytest -q
 
 ## Roadmap
 
-- Compare with the last report: what got fixed, what is new.
 - Contrast and heading order.
+
+## Changes
+
+- **0.2.0** – `--save` and `--before`: what was fixed since the last report.
+- **0.1.0** – First version.
 
 ## License
 
