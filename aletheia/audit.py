@@ -7,6 +7,7 @@ import time
 from collections import defaultdict, deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
+from datetime import date
 from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
 
@@ -34,6 +35,8 @@ class Report:
     seconds: float
     findings: list
     stopped_early: bool = False
+    external: bool = False      # were links to other sites tried?
+    day: str = ""
 
     def score(self, area: str | None = None) -> int:
         """100 minus a fixed cost per kind of finding: ten pages with one mistake are one mistake to fix."""
@@ -177,7 +180,8 @@ def audit(start: str, max_pages: int = 50, external: bool = False, delay: float 
         add("warn", "links", "soft-404")
     order = {"bad": 0, "warn": 1, "info": 2}
     findings = sorted(found.values(), key=lambda f: (order[f.level], AREAS.index(f.area), f.code))
-    return Report(first.url, len(pages), checked, time.monotonic() - began, findings, skipped)
+    return Report(first.url, len(pages), checked, time.monotonic() - began, findings, skipped,
+                  external, date.today().isoformat())
 
 
 def security(r, add, get, cert, meta_csp: str = "") -> None:
