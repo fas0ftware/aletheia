@@ -7,7 +7,7 @@ import pytest
 
 from aletheia import __main__ as cli
 from aletheia import audit as audit_module
-from aletheia import demo, fetch, render, words
+from aletheia import compare, demo, fetch, render, words
 from aletheia.audit import audit
 from aletheia.fetch import Response, normalize
 from aletheia.page import Page
@@ -176,3 +176,47 @@ def test_real_requests(server):
     assert fetch.get("http://127.0.0.1:1/").error
     report = audit(server + "/", delay=0)
     assert "no-https" in codes(report) and "soft-404" in codes(report)
+
+
+def test_what_changed_since_the_last_report():
+    old, _ = run({"/": '<html><head><title>H</title></head><body><a href="/b">b</a><a href="/gone">x</a><img src="/i"><a href="https://o.example/x">o</a></body></html>',
+                  "/b": '<html><body><img src="/i"></body></html>', "/i": Response("x", 200), "https://o.example/x": 404}, external=True)
+    assert {"broken", "broken-external", "title-missing", "alt-missing", "h1-missing"} <= codes(old)
+    before = compare.load(json.dumps(old.as_dict()).encode())
+    assert before == old and before.day
+    fresh = {"/": GOOD.format("H", '<a href="/b">b</a>'), "/b": GOOD.format("B", '<img src="/i"><input name="q">'), "/i": Response("x", 200)}
+    now, _ = run(fresh)
+    c = compare.compare(before, now)
+    assert {"broken", "title-missing", "h1-missing"} <= {f.code for f in c.fixed}
+    assert [f.code for f in c.unseen] == ["broken-external"], "not tried this time is not fixed"
+    assert [(f.code, a, b) for f, a, b in c.better] == [("alt-missing", 2, 1)] and [f.code for f in c.new] == ["label-missing"]
+    for lang in ("en", "tr"):
+        page, ui = render.html(now, lang, change=c), words.UI[lang]
+        assert all(ui[k] in page and ui[k] in render.text(now, lang, c) for k in ("since", "fixed", "better", "new", "unseen"))
+    assert compare.compare(now, now).fixed == [] and words.UI["en"]["same"] in render.text(now, "en", compare.compare(now, now))
+    fewer, _ = run(fresh, max_pages=1)
+    assert "alt-missing" in {f.code for f in compare.compare(before, fewer).unseen}
+    with pytest.raises(ValueError, match="another site"):
+        compare.compare(before, audit(demo.SITE, get=demo.get, cert=demo.cert, delay=0))
+
+
+@pytest.mark.parametrize("raw", [b"", b"[]", b"{}", b"null", b"\xff\xfe", b'{"findings": [1]}', b"[" * 100_000])
+def test_a_wrong_earlier_report_is_refused(raw):
+    with pytest.raises(ValueError, match="not a file written"):
+        compare.load(raw)
+
+
+def test_an_edited_earlier_report_cannot_reach_the_page():
+    d = audit(demo.SITE, get=demo.get, cert=demo.cert, delay=0).as_dict()
+    for change in ({"day": "<script>"}, {"findings": [d["findings"][0] | {"code": "<script>"}]}, {"findings": [d["findings"][0] | {"where": "x"}]}, {"url": 5}):
+        with pytest.raises(ValueError):
+            compare.load(json.dumps(d | change).encode())
+
+
+def test_save_and_before_on_the_command_line(tmp_path, capsys):
+    f, page = tmp_path / "a.json", tmp_path / "a.html"
+    assert cli.main(["--demo", "--save", str(f)]) == 0
+    assert cli.main(["--demo", "--before", str(f), "--html", str(page)]) == 0
+    assert "Nothing changed." in capsys.readouterr().out and "Since the last report" in page.read_text()
+    f.write_text("{}")
+    assert cli.main(["--demo", "--before", str(f)]) == 2
