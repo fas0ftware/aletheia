@@ -55,6 +55,8 @@ def normalize(url: str) -> str:
         return ""
     if u.scheme.lower() not in ("http", "https") or not host or u.username is not None:
         return ""
+    if any(c <= " " or c == "\x7f" for c in host):      # http.client refuses to even make a connection
+        return ""
     scheme = u.scheme.lower()
     if port and port != {"http": 80, "https": 443}[scheme]:
         host += f":{port}"

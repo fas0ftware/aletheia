@@ -90,9 +90,18 @@ def test_head_refused_is_not_a_broken_link():
     ("HTTPS://Example.COM:443/a b#x", "https://example.com/a%20b"), ("http://x.example:8080", "http://x.example:8080/"),
     ("https://çay.example/ç?q=ş", "https://xn--ay-3ia.example/%C3%A7?q=%C5%9F"), ("https://e.example/%C3%A7", "https://e.example/%C3%A7"),
     ("mailto:a@b.c", ""), ("javascript:alert(1)", ""), ("file:///etc/passwd", ""), ("https://u:p@e.example/", ""),
-    ("http://[::1", ""), ("http://e.example:99999/", ""), ("", "")])
+    ("http://[::1", ""), ("http://e.example:99999/", ""), ("", ""),
+    ("http://a b.example/", ""), ("http://a\x7fb.example/", "")])
 def test_normalize(raw, want):
     assert normalize(raw) == want
+
+
+def test_a_link_with_a_broken_host_does_not_stop_the_audit():
+    def get(url, method="GET", timeout=10.0):
+        if url == "https://a.example/":
+            return Response(url, 200, [("content-type", "text/html")], GOOD.format("H", '<a href="http://a b.example/">x</a>').encode())
+        return fetch.get(url, method, timeout) if "a b" in url else Response(url, 404)
+    assert audit("https://a.example/", external=True, get=get, cert=lambda *a: None, delay=0).pages == 1
 
 
 def test_page_reading():
