@@ -1,6 +1,6 @@
 # Aletheia
 
-![Version](https://img.shields.io/badge/version-0.2.0-blue)
+![Version](https://img.shields.io/badge/version-0.2.1-blue)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -74,6 +74,7 @@ python -m pytest -q
 
 ## Changes
 
+- **0.2.1** – a link such as `http://a b/` no longer stops the audit with `--external`.
 - **0.2.0** – `--save` and `--before`: what was fixed since the last report.
 - **0.1.0** – First version.
 
