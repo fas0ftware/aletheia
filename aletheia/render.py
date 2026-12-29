@@ -22,9 +22,9 @@ def changes(change, lang: str) -> list[tuple[str, str, list[str]]]:
     """(name of the group, its colour, lines), only the groups that hold something."""
     ui = UI[lang]
     moved = {k: [f"{words(f, lang)[0]} ({ui['places'].format(a=a, b=b)})" for f, a, b in getattr(change, k)] for k in ("better", "worse")}
-    plain = {k: [words(f, lang)[0] for f in getattr(change, k)] for k in ("fixed", "new", "unseen")}
+    plain = {k: [words(f, lang)[0] for f in getattr(change, k)] for k in ("fixed", "new", "first", "unseen")}
     groups = plain | moved
-    return [(ui[k], colour, groups[k]) for k, colour in (("fixed", "good"), ("better", "good"), ("worse", "warn"), ("new", "bad"), ("unseen", "mute")) if groups[k]]
+    return [(ui[k], colour, groups[k]) for k, colour in (("fixed", "good"), ("better", "good"), ("worse", "warn"), ("new", "bad"), ("first", "warn"), ("unseen", "mute")) if groups[k]]
 
 
 def since(change, ui) -> str:
