@@ -1,6 +1,6 @@
 [project]
 name = "aletheia"
-version = "0.2.1"
+version = "0.3.0"
 description = "Check a website and say what to fix, in plain words: broken links, search engines, accessibility, security headers, speed"
 readme = "README.md"
 license = "MIT"
