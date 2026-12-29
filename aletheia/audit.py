@@ -11,10 +11,12 @@ from datetime import date
 from urllib.parse import urlsplit
 from urllib.robotparser import RobotFileParser
 
-from . import fetch
+from . import contrast, fetch
 from .page import Page
 
 AREAS = ("links", "search", "access", "security", "speed")
+CHECKS = 2                                         # raised when kinds of findings are added ...
+ADDED = {"contrast": 2, "heading-skip": 2}         # ... so an older report is not blamed for what it never looked at
 WEIGHT = {"bad": 15, "warn": 6, "info": 0}
 
 
@@ -37,6 +39,7 @@ class Report:
     stopped_early: bool = False
     external: bool = False      # were links to other sites tried?
     day: str = ""
+    checks: int = CHECKS
 
     def score(self, area: str | None = None) -> int:
         """100 minus a fixed cost per kind of finding: ten pages with one mistake are one mistake to fix."""
@@ -101,6 +104,26 @@ def audit(start: str, max_pages: int = 50, external: bool = False, delay: float 
                 queued.add(link)
                 queue.append(link)
 
+    # ---------- colours ----------
+    sheets: dict[str, list] = {}       # address or text of a style sheet -> its rules
+
+    def rules_of(kind, value):
+        if value not in sheets:
+            css = value
+            if kind == "link":
+                if fetch.origin(value) != site or not rules.can_fetch(fetch.AGENT, value):
+                    css = ""
+                else:
+                    if value not in seen:
+                        sleep(delay)
+                        seen[value] = get(value)
+                    css = seen[value].text if seen[value].status == 200 and not seen[value].is_html else ""
+            sheets[value] = contrast.rules(css)
+        return sheets[value]
+    for r, p in pages:
+        for line in contrast.hard_to_read(p, [(v if kind == "link" else r.url, rules_of(kind, v)) for kind, v in p.styles]):
+            add("warn", "access", "contrast", line)
+
     # ---------- links ----------
     def probe(link):
         r = get(link, "HEAD")
@@ -149,6 +172,8 @@ def audit(start: str, max_pages: int = 50, external: bool = False, delay: float 
             add("warn", "access", "lang-missing", r.url)
         if not p.viewport:
             add("bad", "access", "viewport-missing", r.url)
+        for skip in p.skips:
+            add("info", "access", "heading-skip", f"{r.url}: {skip}")
         for src in p.images_without_alt:
             add("warn", "access", "alt-missing", f"{r.url}: {src}")
         for name in p.unlabelled:

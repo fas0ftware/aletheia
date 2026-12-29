@@ -12,7 +12,7 @@ from urllib.parse import quote, urljoin, urlsplit, urlunsplit
 
 MAX_BYTES = 3 * 1024 * 1024
 MAX_REDIRECTS = 5
-AGENT = "Aletheia/0.1 (website check)"
+AGENT = "Aletheia/0.3 (website check)"
 
 
 @dataclass

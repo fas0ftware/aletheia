@@ -9,12 +9,12 @@ LEVELS = {"en": {"bad": "fix now", "warn": "improve", "info": "note"},
 UI = {"en": {"report": "Website report", "pages": "pages read", "links": "links checked", "none": "Nothing to fix here.",
              "more": "and {n} more", "early": "Stopped at the page limit; the site has more pages.", "score": "out of 100",
              "todo": "What to do", "since": "Since the last report", "fixed": "Fixed", "better": "Better", "worse": "More places than before", "new": "New",
-             "unseen": "Not looked at this time", "same": "Nothing changed.", "places": "{a} places before, {b} now", "outside": "Seen from outside only: this is not a penetration test."},
+             "first": "Looked at for the first time", "unseen": "Not looked at this time", "same": "Nothing changed.", "places": "{a} places before, {b} now", "outside": "Seen from outside only: this is not a penetration test."},
       "tr": {"report": "Web sitesi raporu", "pages": "sayfa okundu", "links": "bağlantı denendi",
              "none": "Burada düzeltilecek bir şey yok.", "more": "ve {n} tane daha",
              "early": "Sayfa sınırında durdu; sitede başka sayfalar da var.", "score": "100 üzerinden",
              "todo": "Yapılacak", "since": "Son rapordan beri", "fixed": "Düzeldi", "better": "Azaldı", "worse": "Arttı", "new": "Yeni",
-             "unseen": "Bu sefer bakılmadı", "same": "Değişen bir şey yok.", "places": "önce {a} yerde, şimdi {b}", "outside": "Yalnızca dışarıdan bakıldı; bu bir sızma testi değildir."}}
+             "first": "İlk kez bakıldı", "unseen": "Bu sefer bakılmadı", "same": "Değişen bir şey yok.", "places": "önce {a} yerde, şimdi {b}", "outside": "Yalnızca dışarıdan bakıldı; bu bir sızma testi değildir."}}
 
 # code: (English what, English do, Turkish what, Turkish do)
 TEXT = {
@@ -52,6 +52,10 @@ TEXT = {
                     "Yazılı açıklaması olmayan resimler", "alt metni ekle; yalnızca süs olan resimde alt=\"\" kullan."),
     "label-missing": ("Form fields without a label", "Tie a <label> to each field.",
                       "Etiketi olmayan form alanları", "Her alana bir <label> bağla."),
+    "heading-skip": ("Headings that skip a level", "Use them in order (h2, then h3); people who listen to a page move by headings.",
+                     "Seviye atlayan başlıklar", "Sırayla kullan (h2, sonra h3); sayfayı dinleyenler başlıklarla gezinir."),
+    "contrast": ("Text that is hard to read on its background", "Make the text darker or the background lighter: 4.5:1, or 3:1 for large text.",
+                 "Zemininde zor okunan yazı", "Yazıyı koyulaştır ya da zemini aç: 4.5:1, büyük yazıda 3:1."),
     "no-https": ("The site is not encrypted", "Turn on HTTPS; certificates are free from Let's Encrypt.",
                  "Site şifreli değil", "HTTPS'i aç; Let's Encrypt sertifikaları ücretsizdir."),
     "http-stays-open": ("The unencrypted address still works", "Redirect every http:// address to https://.",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from html.parser import HTMLParser
 from urllib.parse import urljoin
 
@@ -24,7 +25,13 @@ class Page(HTMLParser):
         self.fields: list[tuple[str, str]] = []   # (id, name) of form fields without their own label
         self.labels_for: set[str] = set()
         self.ids: set[str] = set()
+        self.tags: set[str] = set()
+        self.classes: set[str] = set()
+        self.styles: list[tuple[str, str]] = []   # ("link", address) or ("text", css), in the order they count
+        self.styled: list[tuple[str, str]] = []   # (tag, style attribute) that sets both colours
+        self.skips: list[str] = []                # "h2 → h4"
         self.doctype = False
+        self._heading = self._style = 0
         self._title = self._label = self._svg = 0
         self.feed(html)
         self.close()
@@ -43,12 +50,27 @@ class Page(HTMLParser):
         a = {k: v or "" for k, v in reversed(attrs)}   # the first of two equal attributes counts
         if a.get("id"):
             self.ids.add(a["id"])
+        self.tags.add(tag)
+        self.classes.update(a.get("class", "").split())
+        style = a.get("style", "").lower()
+        if "background" in style and re.search(r"(^|;)\s*color\s*:", style):
+            self.styled.append((tag, a["style"]))
+        if re.fullmatch("h[1-6]", tag):
+            level = int(tag[1])
+            if self._heading and level > self._heading + 1:
+                self.skips.append(f"h{self._heading} → h{level}")
+            self._heading = level
+        for_screens = not re.search(r"print|prefers-|speech", a.get("media", "").lower())
         if tag == "html":
             self.lang = a.get("lang", "").strip()
         elif tag == "base" and a.get("href"):
             self.base = urljoin(self.url, a["href"])
         elif tag == "svg":
             self._svg += 1
+        elif tag == "style":
+            self._style = 1 if for_screens else 0
+            if for_screens:
+                self.styles.append(("text", ""))
         elif tag == "title" and not self._svg:
             self._title = 1
         elif tag == "h1":
@@ -71,6 +93,8 @@ class Page(HTMLParser):
                 self.canonical = self.link(a.get("href"))
             elif {"stylesheet", "icon", "manifest"} & set(rel):
                 self._add(self.assets, a.get("href"))
+                if "stylesheet" in rel and "alternate" not in rel and for_screens and self.link(a.get("href")):
+                    self.styles.append(("link", self.link(a.get("href"))))
         elif tag == "label":
             self._label += 1
             if a.get("for"):
@@ -87,12 +111,16 @@ class Page(HTMLParser):
     def handle_endtag(self, tag):
         if tag == "title":
             self._title = 0
+        elif tag == "style":
+            self._style = 0
         elif tag == "label":
             self._label = max(0, self._label - 1)
         elif tag == "svg":
             self._svg = max(0, self._svg - 1)
 
     def handle_data(self, data):
+        if self._style:
+            self.styles[-1] = ("text", self.styles[-1][1] + data)
         if self._title:
             self.title = (self.title + data)[:1000]
 
